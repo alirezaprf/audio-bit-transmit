@@ -1,0 +1,26 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v
+      - name: Reproduce the original file and recover its payload
+        run: |
+          python transmit.py
+          cmp tx_signal.wav examples/hello.wav
+          test "$(python receive.py)" = "HELLO"
+          python plot.py
+          git diff --exit-code -- docs/tones.svg
